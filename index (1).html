@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Método FRI · Gestor de Fondeo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1C1130; --card:#2A1A4D; --card2:#241743; --line:#3D2B66;
+  --ink:#F2EDFB; --mut:#9C8FC4; --gold:#F5B83D; --jade:#2FD08C;
+  --coral:#FF5A6E; --violet:#8B6FE8;
+  --disp:"Fraunces",serif; --body:"Instrument Sans",sans-serif; --mono:"IBM Plex Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;padding:20px 16px 60px}
+.wrap{max-width:1080px;margin:0 auto}
+a{color:var(--violet)}
+h1,h2{font-family:var(--disp);font-weight:600;letter-spacing:.2px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
+header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+header h1{font-size:26px}
+header .fecha{font-family:var(--mono);font-size:12px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+.card h2{font-size:19px;margin-bottom:12px}
+/* ---- HERO: próximo trade ---- */
+.hero{background:linear-gradient(140deg,#2E1B56 0%,#241743 70%);border:1px solid var(--violet);position:relative;overflow:hidden}
+.hero::after{content:"FRI";position:absolute;right:-10px;top:-26px;font-family:var(--disp);font-weight:700;font-size:120px;color:rgba(139,111,232,.08);pointer-events:none}
+.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center}
+@media(max-width:720px){.hero-grid{grid-template-columns:1fr}}
+.ticket .cuenta{font-family:var(--disp);font-size:30px;font-weight:700;line-height:1.15}
+.ticket .firma{color:var(--mut);font-size:13px;margin-bottom:10px}
+.ticket-row{display:flex;gap:20px;flex-wrap:wrap;margin-top:6px}
+.tk{min-width:90px}
+.tk .lbl{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em}
+.tk .val{font-family:var(--mono);font-size:20px;font-weight:600}
+.tk .val.gold{color:var(--gold)}
+.tk .val.big{font-size:26px}
+.hex{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%;white-space:normal;background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:3px 10px;font-size:13px}
+.hex .dot{width:9px;height:9px;background:var(--gold);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+/* registro rápido */
+.quick{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.quick .lbl{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}
+.qrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.btn{font-family:var(--body);font-weight:600;font-size:14px;border:none;border-radius:9px;padding:10px 16px;cursor:pointer;transition:transform .08s ease,filter .12s}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.btn-win{background:var(--jade);color:#0B2A1D}
+.btn-loss{background:var(--coral);color:#3A0B12}
+.btn-ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn-ghost:hover{border-color:var(--violet)}
+input.cell{width:92px;padding:4px 6px;font-size:12px}
+input,select{font-family:var(--mono);font-size:14px;background:#1A0F2E;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+input:focus,select:focus{outline:2px solid var(--violet);outline-offset:0;border-color:var(--violet)}
+.qfields{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+@media(max-width:520px){.qfields{grid-template-columns:1fr}}
+.field label{display:block;font-size:11px;color:var(--mut);margin-bottom:4px}
+/* alertas */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.chip{font-family:var(--mono);font-size:12px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--mut)}
+.chip.warn{border-color:var(--coral);color:var(--coral);font-weight:600}
+.chip.ok{color:var(--mut)}
+.chip b{color:var(--ink);font-weight:600}
+/* cuentas */
+.acc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.acc{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;gap:12px}
+.acc.passed{border-color:var(--jade)}
+.acc.burned{border-color:var(--coral);opacity:.75}
+.acc.inactive{opacity:.45}
+.rail{width:34px;flex-shrink:0;display:flex;flex-direction:column;gap:3px}
+.rung{flex:1;min-height:16px;border-radius:5px;background:#1A0F2E;border:1px solid var(--line);position:relative}
+.rung.on{background:var(--violet);border-color:var(--violet)}
+.rung.on::after{content:"";position:absolute;inset:3px;background:var(--gold);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.acc-body{flex:1;min-width:0}
+.acc-body h3{font-family:var(--disp);font-size:17px;font-weight:600}
+.acc-body .firma{font-size:12px;color:var(--mut);margin-bottom:8px}
+.stat{display:flex;justify-content:space-between;font-size:13px;padding:2px 0}
+.stat .k{color:var(--mut)}
+.stat .v{font-family:var(--mono)}
+.pos{color:var(--jade)} .neg{color:var(--coral)}
+.estado{font-family:var(--mono);font-size:11px;margin-top:6px;display:inline-block;padding:2px 8px;border-radius:6px;background:#1A0F2E;border:1px solid var(--line)}
+.estado.gano{color:var(--jade);border-color:var(--jade)}
+.estado.murio{color:var(--coral);border-color:var(--coral)}
+/* tabla */
+.tblwrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}
+th{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);text-align:left;padding:8px 8px;border-bottom:1px solid var(--line)}
+td{font-family:var(--mono);padding:7px 8px;border-bottom:1px solid #33245A;white-space:nowrap}
+td.zona{font-family:var(--body)}
+tr:hover td{background:rgba(139,111,232,.05)}
+.empty{color:var(--mut);font-size:14px;padding:14px 0;text-align:center}
+/* config */
+details{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:18px}
+details summary{cursor:pointer;padding:16px 18px;font-family:var(--disp);font-size:17px;font-weight:600;list-style:none}
+details summary::before{content:"+ ";color:var(--violet)}
+details[open] summary::before{content:"− "}
+details .inner{padding:0 18px 18px}
+.cfg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}
+.cfg-acc{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.cfg-acc h4{font-family:var(--disp);margin-bottom:10px}
+.cfg-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.lad{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+.lad th,.lad td{padding:5px 8px;border-bottom:1px solid #33245A;text-align:left;word-break:break-word}
+.lad td:last-child{font-family:var(--mono);color:var(--gold)}
+.footer-note{font-size:12px;color:var(--mut);text-align:center;margin-top:26px}
+.danger{color:var(--coral)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--violet);color:#fff;font-weight:600;padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .25s}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Método FRI · Riesgo variable + Rotar solo al perder</div>
+      <h1>Gestor de Fondeo</h1>
+    </div>
+    <div class="fecha" id="hoy"></div>
+  </header>
+
+  <!-- HERO: próximo trade + registro rápido -->
+  <section class="card hero">
+    <div class="hero-grid">
+      <div class="ticket">
+        <div class="eyebrow">Próximo trade</div>
+        <div class="cuenta" id="nx-cuenta">—</div>
+        <div class="firma" id="nx-firma"></div>
+        <div style="margin-bottom:8px"><span class="hex"><span class="dot"></span><span id="nx-zona">—</span></span></div>
+        <div class="ticket-row">
+          <div class="tk"><div class="lbl">Riesgo</div><div class="val gold" id="nx-riesgo">—</div></div>
+          <div class="tk"><div class="lbl">$ a arriesgar</div><div class="val big" id="nx-monto">—</div></div>
+        </div>
+      </div>
+      <div class="quick">
+        <div class="lbl">Registrar resultado</div>
+        <div class="qrow">
+          <button class="btn btn-win" id="bt-win">TP1 · +0,7R</button>
+          <button class="btn btn-loss" id="bt-loss">SL · −1R</button>
+        </div>
+        <div class="qfields">
+          <div class="field"><label for="f-fecha">Fecha</label><input type="date" id="f-fecha"></div>
+          <div class="field"><label for="f-r">R (otro valor)</label><input type="number" step="0.01" id="f-r" placeholder="ej: 0.35"></div>
+          <div class="field"><label for="f-real">Riesgo real $ (opcional)</label><input type="number" step="1" id="f-real" placeholder="vacío = teórico"></div>
+        </div>
+        <div class="qrow" style="margin-top:10px;margin-bottom:0">
+          <button class="btn btn-ghost" id="bt-otro">Registrar con ese R</button>
+          <button class="btn btn-ghost" id="bt-undo">Deshacer último</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="chips" id="chips"></div>
+
+  <section class="card">
+    <h2>Cuentas</h2>
+    <div class="acc-grid" id="cuentas"></div>
+  </section>
+
+  <section class="card">
+    <h2>Historial</h2>
+    <div class="tblwrap">
+      <table>
+        <thead><tr><th>#</th><th>Fecha</th><th>Cta</th><th>Zona</th><th>Riesgo %</th><th>$ Riesgo (editable)</th><th>R</th><th>P&L</th><th>Balance cta</th><th>% Acum.</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty" style="display:none">Sin operaciones. Registra la primera desde la tarjeta de arriba.</div>
+  </section>
+
+  <details>
+    <summary>Configuración de cuentas</summary>
+    <div class="inner"><div class="cfg-grid" id="cfg"></div>
+      <p style="font-size:12px;color:var(--mut);margin-top:10px">Al pasar a Fase 2, cambia el objetivo de esa cuenta a 5%. Al fondearse, cambia su etapa a Funded. Las cuentas inactivas no entran en la rotación.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Escaleras oficiales de riesgo</summary>
+    <div class="inner">
+      <div class="cfg-grid">
+        <div class="cfg-acc"><h4>Etapa Challenge</h4>
+          <table class="lad"><tr><th>Zona</th><th>Rendimiento</th><th>Riesgo</th></tr>
+          <tr><td>Impulso</td><td>Desde +3%</td><td>2,00%</td></tr>
+          <tr><td>Base</td><td>−2,99% a +2,99%</td><td>1,50%</td></tr>
+          <tr><td>Protección</td><td>−3% a −5,99%</td><td>1,00%</td></tr>
+          <tr><td>Supervivencia</td><td>−6% a −10%</td><td>0,50%</td></tr></table>
+        </div>
+        <div class="cfg-acc"><h4>Etapa Funded</h4>
+          <table class="lad"><tr><th>Zona</th><th>Rendimiento</th><th>Riesgo</th></tr>
+          <tr><td>Aceleración</td><td>+6% a +8%</td><td>2,00%</td></tr>
+          <tr><td>Impulso</td><td>+3% a +5,99%</td><td>1,50%</td></tr>
+          <tr><td>Base</td><td>−2,99% a +2,99%</td><td>1,00%</td></tr>
+          <tr><td>Protección</td><td>−3% a −5%</td><td>0,70%</td></tr>
+          <tr><td>Supervivencia</td><td>−5% a −10%</td><td>0,50%</td></tr></table>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--mut);margin-top:10px">Modelo oficial de la mentoría. Se escribe una vez y no se toca: la zona la decide dónde está la cuenta, no cómo te sientes.</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>Datos</summary>
+    <div class="inner">
+      <div class="toolbar">
+        <button class="btn btn-ghost" id="bt-export">Exportar respaldo (JSON)</button>
+        <button class="btn btn-ghost" id="bt-import">Importar respaldo</button>
+        <button class="btn btn-ghost danger" id="bt-reset">Borrar todo</button>
+        <input type="file" id="f-import" accept=".json" style="display:none">
+      </div>
+      <p style="font-size:12px;color:var(--mut);margin-top:10px">Los datos se guardan en este navegador (localStorage). Exporta un respaldo con frecuencia — cambiar de dispositivo o borrar el caché los elimina.</p>
+    </div>
+  </details>
+
+  <p class="footer-note">Reglas: gano → me quedo · pierdo → roto a la siguiente cuenta en juego · 2 pérdidas en una cuenta el mismo día = esa cuenta descansa hasta mañana.</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+// ================= ESTADO =================
+const LKEY = "fri_gestor_v1";
+const DEFAULT = {
+  cuentas: [
+    {nombre:"Cuenta 1", firma:"FTMO 2-Step (Swing)", capital:100000, objetivo:0.10, maxLoss:-0.10, etapa:"Challenge", activa:true},
+    {nombre:"Cuenta 2", firma:"The5ers High Stakes", capital:100000, objetivo:0.10, maxLoss:-0.10, etapa:"Challenge", activa:true},
+    {nombre:"Cuenta 3", firma:"Por definir", capital:100000, objetivo:0.10, maxLoss:-0.10, etapa:"Challenge", activa:false},
+  ],
+  trades: [] // {fecha, r, cuenta, riesgo, pnl}
+};
+let S;
+let mem = null; // respaldo en memoria si localStorage falla
+function load(){
+  try{ const raw = localStorage.getItem(LKEY); S = raw ? JSON.parse(raw) : structuredClone(DEFAULT); }
+  catch(e){ S = mem ? mem : structuredClone(DEFAULT); }
+}
+function save(){
+  try{ localStorage.setItem(LKEY, JSON.stringify(S)); }
+  catch(e){ mem = S; }
+}
+
+// ================= ESCALERAS =================
+const CH = [
+  {u:0.03, r:0.020, z:"Impulso"},
+  {u:-0.03, r:0.015, z:"Base"},
+  {u:-0.06, r:0.010, z:"Protección"},
+  {u:-Infinity, r:0.005, z:"Supervivencia"},
+];
+const FU = [
+  {u:0.06, r:0.020, z:"Aceleración"},
+  {u:0.03, r:0.015, z:"Impulso"},
+  {u:-0.03, r:0.010, z:"Base"},
+  {u:-0.05, r:0.007, z:"Protección"},
+  {u:-Infinity, r:0.005, z:"Supervivencia"},
+];
+function escalera(etapa){ return etapa==="Funded" ? FU : CH; }
+function zonaDe(pct, etapa){
+  for(const t of escalera(etapa)) if(pct >= t.u) return t;
+  return escalera(etapa).at(-1);
+}
+
+// ================= DERIVADOS =================
+function balances(){
+  const b = S.cuentas.map(c=>c.capital);
+  for(const t of S.trades) b[t.cuenta] += t.pnl;
+  return b;
+}
+function pctDe(i, bals){ return bals[i]/S.cuentas[i].capital - 1; }
+function estadoDe(i, bals){
+  const p = pctDe(i,bals), c = S.cuentas[i];
+  if(p >= c.objetivo) return "OBJETIVO";
+  if(p <= c.maxLoss) return "QUEMADA";
+  return "En juego";
+}
+function activasEnJuego(bals){
+  return S.cuentas.map((c,i)=>({c,i})).filter(x=>x.c.activa && estadoDe(x.i,bals)==="En juego").map(x=>x.i);
+}
+function proximaCuenta(bals){
+  const vivas = activasEnJuego(bals);
+  if(!vivas.length) return -1;
+  if(!S.trades.length) return vivas[0];
+  const last = S.trades.at(-1);
+  const orden = S.cuentas.map((c,i)=>i).filter(i=>S.cuentas[i].activa);
+  let idx = last.cuenta;
+  if(last.r < 0){
+    // avanzar en el orden de rotación hasta la siguiente activa
+    let p = orden.indexOf(idx);
+    if(p < 0) p = 0;
+    idx = orden[(p+1) % orden.length];
+  }
+  // si la sugerida no está en juego, avanzar hasta una viva
+  let guard = 0;
+  while(!vivas.includes(idx) && guard++ < 10){
+    let p = orden.indexOf(idx);
+    idx = orden[(p+1) % orden.length];
+  }
+  return vivas.includes(idx) ? idx : vivas[0];
+}
+function perdidasHoy(i, fecha){
+  return S.trades.filter(t=>t.cuenta===i && t.fecha===fecha && t.r<0).length;
+}
+function mejorDia(i, bals){
+  const gan = bals[i] - S.cuentas[i].capital;
+  if(gan <= 0) return null;
+  const porDia = {};
+  for(const t of S.trades) if(t.cuenta===i) porDia[t.fecha] = (porDia[t.fecha]||0) + t.pnl;
+  const max = Math.max(0, ...Object.values(porDia));
+  return max/gan;
+}
+
+// ================= FORMATO =================
+const fMon = n => "$" + Math.round(n).toLocaleString("es-CO");
+const fPct = (n,d=2) => (n*100).toFixed(d).replace(".",",") + "%";
+const fR = n => (n>0?"+":"") + n.toFixed(2).replace(".",",");
+function hoyISO(){ const d=new Date(); return d.toISOString().slice(0,10); }
+function fFecha(iso){ const [y,m,d]=iso.split("-"); return `${d}/${m}/${y}`; }
+
+// ================= REGISTRO =================
+function registrar(r){
+  const bals = balances();
+  const cta = proximaCuenta(bals);
+  if(cta < 0){ toast("No hay cuentas en juego"); return; }
+  const fecha = document.getElementById("f-fecha").value || hoyISO();
+  const pct = pctDe(cta, bals);
+  const zona = zonaDe(pct, S.cuentas[cta].etapa);
+  const teorico = bals[cta] * zona.r;
+  const realIn = parseFloat(document.getElementById("f-real").value);
+  const riesgo = (!isNaN(realIn) && realIn > 0) ? realIn : teorico;
+  if(perdidasHoy(cta, fecha) >= 2 && r < 0){
+    if(!confirm(`${S.cuentas[cta].nombre} ya lleva 2 pérdidas hoy. La regla dice no operarla más este día. ¿Registrar de todas formas?`)) return;
+  }
+  S.trades.push({fecha, r, cuenta:cta, riesgo:Math.round(riesgo*100)/100, pnl:Math.round(riesgo*r*100)/100});
+  document.getElementById("f-real").value = "";
+  document.getElementById("f-r").value = "";
+  save(); render();
+  toast(`${S.cuentas[cta].nombre}: ${fR(r)}R registrado`);
+}
+function deshacer(){
+  if(!S.trades.length){ toast("Nada que deshacer"); return; }
+  S.trades.pop(); save(); render(); toast("Último trade eliminado");
+}
+
+// ================= RENDER =================
+function render(){
+  const bals = balances();
+  document.getElementById("hoy").textContent = fFecha(hoyISO());
+  if(!document.getElementById("f-fecha").value) document.getElementById("f-fecha").value = hoyISO();
+
+  // hero
+  const nx = proximaCuenta(bals);
+  if(nx >= 0){
+    const c = S.cuentas[nx], pct = pctDe(nx,bals), z = zonaDe(pct, c.etapa);
+    document.getElementById("nx-cuenta").textContent = c.nombre;
+    document.getElementById("nx-firma").textContent = c.firma + " · etapa " + c.etapa;
+    document.getElementById("nx-zona").textContent = z.z + " · cuenta en " + fPct(pct);
+    document.getElementById("nx-riesgo").textContent = fPct(z.r);
+    document.getElementById("nx-monto").textContent = fMon(bals[nx]*z.r);
+  } else {
+    document.getElementById("nx-cuenta").textContent = "—";
+    document.getElementById("nx-firma").textContent = "No hay cuentas en juego";
+    document.getElementById("nx-zona").textContent = "—";
+    document.getElementById("nx-riesgo").textContent = "—";
+    document.getElementById("nx-monto").textContent = "—";
+  }
+
+  // chips
+  const hoy = document.getElementById("f-fecha").value || hoyISO();
+  const chips = [];
+  S.cuentas.forEach((c,i)=>{
+    if(!c.activa) return;
+    const p = perdidasHoy(i, hoy);
+    chips.push(`<span class="chip ${p>=2?'warn':'ok'}">${c.nombre} · pérd. hoy: <b>${p}</b>${p>=2?' — no operar hoy':''}</span>`);
+    const md = mejorDia(i, bals);
+    if(md !== null) chips.push(`<span class="chip ${md>0.5?'warn':'ok'}">${c.nombre} · mejor día: <b>${fPct(md,0)}</b>${md>0.5?' — diluir antes del payout':''}</span>`);
+  });
+  document.getElementById("chips").innerHTML = chips.join("");
+
+  // cuentas
+  const rungsFor = (etapa, zActual) => {
+    const lad = escalera(etapa);
+    return lad.map(t=>`<div class="rung ${t.z===zActual?'on':''}" title="${t.z} · ${fPct(t.r)}"></div>`).join("");
+  };
+  document.getElementById("cuentas").innerHTML = S.cuentas.map((c,i)=>{
+    const p = pctDe(i,bals), est = estadoDe(i,bals), z = zonaDe(p,c.etapa);
+    const cls = !c.activa?"inactive":(est==="OBJETIVO"?"passed":(est==="QUEMADA"?"burned":""));
+    const estCls = est==="OBJETIVO"?"gano":(est==="QUEMADA"?"murio":"");
+    return `<div class="acc ${cls}">
+      <div class="rail">${rungsFor(c.etapa, z.z)}</div>
+      <div class="acc-body">
+        <h3>${c.nombre}</h3><div class="firma">${c.firma} · ${c.etapa}${c.activa?"":" · inactiva"}</div>
+        <div class="stat"><span class="k">Balance</span><span class="v">${fMon(bals[i])}</span></div>
+        <div class="stat"><span class="k">% Acumulado</span><span class="v ${p>=0?'pos':'neg'}">${fPct(p)}</span></div>
+        <div class="stat"><span class="k">Zona · riesgo próximo</span><span class="v">${z.z} · ${fPct(z.r)}</span></div>
+        <div class="stat"><span class="k">$ próximo riesgo</span><span class="v">${fMon(bals[i]*z.r)}</span></div>
+        <span class="estado ${estCls}">${est==="OBJETIVO"?"OBJETIVO ALCANZADO":(est==="QUEMADA"?"CUENTA QUEMADA":"En juego")}</span>
+      </div>
+    </div>`;
+  }).join("");
+
+  // historial
+  const tb = document.getElementById("tbody");
+  const running = S.cuentas.map(c=>c.capital);
+  const rows = S.trades.map((t,n)=>{
+    const pctPrev = running[t.cuenta]/S.cuentas[t.cuenta].capital - 1;
+    const z = zonaDe(pctPrev, S.cuentas[t.cuenta].etapa);
+    running[t.cuenta] += t.pnl;
+    const pctPost = running[t.cuenta]/S.cuentas[t.cuenta].capital - 1;
+    return `<tr><td>${n+1}</td><td>${fFecha(t.fecha)}</td><td>${t.cuenta+1}</td><td class="zona">${z.z}</td>
+      <td>${fPct(z.r)}</td><td><input class="cell riesgo-edit" type="number" step="1" data-n="${n}" value="${Math.round(t.riesgo)}"></td><td class="${t.r>=0?'pos':'neg'}">${fR(t.r)}</td>
+      <td class="${t.pnl>=0?'pos':'neg'}">${fMon(t.pnl)}</td><td>${fMon(running[t.cuenta])}</td>
+      <td class="${pctPost>=0?'pos':'neg'}">${fPct(pctPost)}</td></tr>`;
+  });
+  tb.innerHTML = rows.reverse().join("");
+  document.querySelectorAll(".riesgo-edit").forEach(el=>{
+    el.addEventListener("change", ()=>{
+      const n = +el.dataset.n, v = parseFloat(el.value);
+      if(isNaN(v) || v <= 0){ toast("Riesgo no válido"); render(); return; }
+      S.trades[n].riesgo = v;
+      S.trades[n].pnl = Math.round(v * S.trades[n].r * 100)/100;
+      save(); render(); toast("Riesgo del trade #" + (n+1) + " actualizado");
+    });
+  });
+  document.getElementById("empty").style.display = S.trades.length ? "none" : "block";
+
+  // config
+  document.getElementById("cfg").innerHTML = S.cuentas.map((c,i)=>`
+    <div class="cfg-acc"><h4>${c.nombre}</h4>
+      <div class="cfg-row"><div class="field"><label>Firma / programa</label><input data-i="${i}" data-k="firma" value="${c.firma}"></div>
+      <div class="field"><label>Capital ($)</label><input type="number" data-i="${i}" data-k="capital" value="${c.capital}"></div></div>
+      <div class="cfg-row"><div class="field"><label>Objetivo (%)</label><input type="number" step="0.5" data-i="${i}" data-k="objetivo" value="${(c.objetivo*100).toFixed(1)}"></div>
+      <div class="field"><label>Pérdida máx (%)</label><input type="number" step="0.5" data-i="${i}" data-k="maxLoss" value="${(c.maxLoss*100).toFixed(1)}"></div></div>
+      <div class="cfg-row"><div class="field"><label>Etapa</label><select data-i="${i}" data-k="etapa">
+        <option ${c.etapa==="Challenge"?"selected":""}>Challenge</option><option ${c.etapa==="Funded"?"selected":""}>Funded</option></select></div>
+      <div class="field"><label>En rotación</label><select data-i="${i}" data-k="activa">
+        <option value="1" ${c.activa?"selected":""}>Sí</option><option value="0" ${!c.activa?"selected":""}>No</option></select></div></div>
+    </div>`).join("");
+  document.querySelectorAll("#cfg input, #cfg select").forEach(el=>{
+    el.addEventListener("change", ()=>{
+      const i = +el.dataset.i, k = el.dataset.k;
+      let v = el.value;
+      if(k==="capital") v = Math.max(1, parseFloat(v)||100000);
+      if(k==="objetivo") v = (parseFloat(v)||10)/100;
+      if(k==="maxLoss") v = -Math.abs((parseFloat(v)||10)/100);
+      if(k==="activa") v = v==="1";
+      S.cuentas[i][k] = v; save(); render();
+    });
+  });
+}
+
+// ================= DATOS =================
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 2200);
+}
+document.getElementById("bt-win").onclick = ()=>registrar(0.7);
+document.getElementById("bt-loss").onclick = ()=>registrar(-1);
+document.getElementById("bt-otro").onclick = ()=>{
+  const v = parseFloat(document.getElementById("f-r").value);
+  if(isNaN(v) || v===0){ toast("Escribe un R válido (ej: 0.35 o -0.5)"); return; }
+  registrar(v);
+};
+document.getElementById("bt-undo").onclick = deshacer;
+document.getElementById("bt-export").onclick = ()=>{
+  const blob = new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "fri_respaldo_" + hoyISO() + ".json";
+  a.click(); URL.revokeObjectURL(a.href);
+};
+document.getElementById("bt-import").onclick = ()=>document.getElementById("f-import").click();
+document.getElementById("f-import").addEventListener("change", e=>{
+  const file = e.target.files[0]; if(!file) return;
+  const rd = new FileReader();
+  rd.onload = ()=>{
+    try{
+      const data = JSON.parse(rd.result);
+      if(!data.cuentas || !data.trades) throw new Error();
+      S = data; save(); render(); toast("Respaldo importado");
+    }catch(err){ toast("Archivo no válido"); }
+  };
+  rd.readAsText(file);
+  e.target.value = "";
+});
+document.getElementById("bt-reset").onclick = ()=>{
+  if(confirm("Esto borra todas las operaciones y la configuración de este navegador. ¿Seguro?")){
+    S = structuredClone(DEFAULT); save(); render(); toast("Datos borrados");
+  }
+};
+document.getElementById("f-fecha").addEventListener("change", render);
+
+load(); render();
+</script>
+</body>
+</html>
